@@ -1,0 +1,27 @@
+name: Verify Windows Brush paths
+on:
+  push:
+    branches: [test-brush-windows-paths-20261227]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        recipe: [wuffs, libyuv, zmij]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: prefix-dev/setup-pixi@v0.11.4
+        with:
+          pixi-version: v0.87.0
+          run-install: false
+          cache: false
+      - name: Build and test without path substitution
+        shell: pwsh
+        run: |
+          pixi exec -c conda-forge --spec rattler-build=0.82.0 rattler-build build -r "recipes/${{ matrix.recipe }}" -m variants-win.yaml -c conda-forge --target-platform win-64 --log-style plain
