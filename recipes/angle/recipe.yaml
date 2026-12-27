@@ -39,7 +39,6 @@ source:
 
 build:
   number: 0
-  skip: target_platform != "linux-64"
   script:
     interpreter: brush
     file: build.sh
@@ -59,7 +58,7 @@ requirements:
     - ninja
     - git
     - if: linux
-      then: pkg-config
+      then: pkgconf
     - python
     - if: win
       then: uutils-coreutils
@@ -129,7 +128,7 @@ tests:
         - ${{ compiler('c') }}
         - ${{ compiler('cxx') }}
         - ${{ stdlib('c') }}
-        - pkg-config
+        - pkgconf
       run:
         - if: linux
           then: mesa-lavapipe

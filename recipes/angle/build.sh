@@ -1,4 +1,3 @@
-#!/usr/bin/env bash
 set -euo pipefail
 source "$RECIPE_DIR/gn-system-deps.sh"
 
@@ -26,6 +25,7 @@ gn gen out --args='
     is_debug=false
     symbol_level=0
     use_sysroot=false
+    use_glib=false
     use_custom_libcxx=false
     use_safe_libstdcxx=true
     use_siso=false
