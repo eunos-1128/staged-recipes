@@ -97,25 +97,17 @@ GN
         export GYP_MSVS_VERSION=2022
         # Reuse the native x64 environment activated by conda-forge.
         git apply "$RECIPE_DIR/gn-windows-toolchain.patch"
-        # Match the Windows import library names to angle_libs_suffix.
-        git apply - <<'PATCH'
-diff --git a/src/libEGL/libEGL_autogen.def b/src/libEGL/libEGL_autogen.def
---- a/src/libEGL/libEGL_autogen.def
-+++ b/src/libEGL/libEGL_autogen.def
-@@ -6,3 +6,3 @@
- ; found in the LICENSE file.
--LIBRARY libEGL
-+LIBRARY libEGL_angle
- EXPORTS
-diff --git a/src/libGLESv2/libGLESv2_autogen.def b/src/libGLESv2/libGLESv2_autogen.def
---- a/src/libGLESv2/libGLESv2_autogen.def
-+++ b/src/libGLESv2/libGLESv2_autogen.def
-@@ -6,3 +6,3 @@
- ; found in the LICENSE file.
--LIBRARY libGLESv2
-+LIBRARY libGLESv2_angle
- EXPORTS
-PATCH
+        # Match the DLL names in the .def files to angle_libs_suffix.
+        for library in libEGL libGLESv2; do
+            def_file="src/$library/${library}_autogen.def"
+            contents=$(cat "$def_file")
+            updated="${contents/"LIBRARY $library"/"LIBRARY ${library}_angle"}"
+            if [[ "$updated" == "$contents" ]]; then
+                echo "Could not update DLL name in $def_file" >&2
+                exit 1
+            fi
+            printf '%s\n' "$updated" > "$def_file"
+        done
         printf '%s\n' "${SOURCE_DATE_EPOCH:-1755561600}" > build/util/LASTCHANGE.committime
         cat >> out/args.gn <<'GN'
 is_clang = false
