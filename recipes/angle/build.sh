@@ -8,6 +8,7 @@ checkout_angle_restricted_traces = false
 generate_location_tags = false
 GN
 
+if [[ "$target_platform" == linux-* ]]; then
 # GN's GCC toolchain uses unprefixed command names. Select the conda compilers.
 mkdir -p conda-toolchain
 cat > conda-toolchain/conda-compiler <<'SH'
@@ -35,9 +36,10 @@ ln -s "$(command -v "$AR")" conda-toolchain/ar
 ln -s "$(command -v "$NM")" conda-toolchain/nm
 ln -s "$(command -v "${READELF:-readelf}")" conda-toolchain/readelf
 export PATH="$PWD/conda-toolchain:$PATH"
+fi
 
 # Native standalone ANGLE GN build, mirroring the features of the verified CMake package.
-gn gen out --args='
+gn_args='
     is_clang=false
     is_official_build=true
     is_component_build=true
@@ -61,25 +63,60 @@ gn gen out --args='
     angle_enable_renderdoc=false
     angle_enable_swiftshader=false
     angle_enable_wgpu=false
-    angle_enable_vulkan=true
-    angle_use_wayland=true
-    angle_use_gbm=true
-    angle_use_x11=true
-    use_libpci=false
     angle_libs_suffix="_angle"
 '
+case "$target_platform" in
+    linux-*)
+        gn_args="$gn_args angle_enable_vulkan=true angle_use_wayland=true angle_use_gbm=true angle_use_x11=true use_libpci=false"
+        ;;
+    osx-*)
+        gn_args="${gn_args/is_clang=false/is_clang=true}"
+        gn_args="$gn_args use_system_xcode=true clang_use_chrome_plugins=false angle_enable_vulkan=false"
+        gn_args="$gn_args clang_base_path=\"$BUILD_PREFIX\" mac_deployment_target=\"$MACOSX_DEPLOYMENT_TARGET\" mac_min_system_version=\"$MACOSX_DEPLOYMENT_TARGET\""
+        if [[ -n "${CONDA_BUILD_SYSROOT:-}" ]]; then
+            gn_args="$gn_args mac_sdk_path=\"$CONDA_BUILD_SYSROOT\""
+        fi
+        ;;
+    win-*)
+        export DEPOT_TOOLS_WIN_TOOLCHAIN=0
+        export GYP_MSVS_VERSION=2022
+        gn_args="$gn_args angle_enable_vulkan=false angle_enable_gl=true"
+        ;;
+esac
+gn gen out --args="$gn_args"
 ninja -C out -j "$CPU_COUNT" libEGL libGLESv2
 
-mkdir -p "$PREFIX/lib" "$PREFIX/include/angle" "$PREFIX/share/unofficial-angle" "$PREFIX/lib/pkgconfig"
-install -m 755 out/libEGL_angle.so out/libGLESv2_angle.so "$PREFIX/lib/"
-cp -R include/EGL include/GLES include/GLES2 include/GLES3 include/KHR "$PREFIX/include/angle/"
-cat > "$PREFIX/share/unofficial-angle/unofficial-angle-config.cmake" <<'CMAKE'
+install_prefix="$PREFIX"
+if [[ "$target_platform" == win-* ]]; then
+    install_prefix="$LIBRARY_PREFIX"
+fi
+mkdir -p "$install_prefix/lib" "$install_prefix/include/angle" "$install_prefix/share/unofficial-angle" "$PREFIX/lib/pkgconfig"
+case "$target_platform" in
+    linux-*) install -m 755 out/libEGL_angle.so out/libGLESv2_angle.so "$install_prefix/lib/" ;;
+    osx-*) install -m 755 out/libEGL_angle.dylib out/libGLESv2_angle.dylib "$install_prefix/lib/" ;;
+    win-*)
+        mkdir -p "$install_prefix/bin"
+        for library in libEGL_angle libGLESv2_angle; do
+            cp "out/$library.dll" "$install_prefix/bin/"
+            cp "out/$library.dll.lib" "$install_prefix/lib/$library.lib"
+        done
+        ;;
+esac
+cp -R include/EGL include/GLES include/GLES2 include/GLES3 include/KHR "$install_prefix/include/angle/"
+cat > "$install_prefix/share/unofficial-angle/unofficial-angle-config.cmake" <<'CMAKE'
 get_filename_component(_angle_prefix "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 foreach(_library IN ITEMS EGL GLESv2)
     if(NOT TARGET unofficial::angle::lib${_library})
         add_library(unofficial::angle::lib${_library} SHARED IMPORTED)
+        if(WIN32)
+            set_target_properties(unofficial::angle::lib${_library} PROPERTIES
+                IMPORTED_LOCATION "${_angle_prefix}/bin/lib${_library}_angle.dll"
+                IMPORTED_IMPLIB "${_angle_prefix}/lib/lib${_library}_angle.lib")
+        else()
+            set_target_properties(unofficial::angle::lib${_library} PROPERTIES
+                IMPORTED_LOCATION "${_angle_prefix}/lib/lib${_library}_angle${CMAKE_SHARED_LIBRARY_SUFFIX}")
+        endif()
         set_target_properties(unofficial::angle::lib${_library} PROPERTIES
-            IMPORTED_LOCATION "${_angle_prefix}/lib/lib${_library}_angle.so"
             INTERFACE_INCLUDE_DIRECTORIES "${_angle_prefix}/include/angle")
     endif()
 endforeach()
@@ -94,6 +131,8 @@ Version: 7258
 Libs: -L${libdir} -lEGL_angle -lGLESv2_angle
 Cflags: -I${includedir}
 PC
+if [[ "$target_platform" == linux-* ]]; then
 # Preserve the license notices of the system header/source components compiled into ANGLE.
 sed '/^#ifndef /,$d' "$PREFIX/include/vma/vk_mem_alloc.h" > LICENSE.vma
 sed -n '/^ \* Copyright (c) /,$p' "$PREFIX/include/volk.h" > LICENSE.volk
+fi

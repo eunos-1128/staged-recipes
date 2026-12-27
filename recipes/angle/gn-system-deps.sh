@@ -1,4 +1,5 @@
 # Sourced by build.sh. Map Chromium/ANGLE GN targets to conda-forge libraries.
+if [[ "$target_platform" == linux-* ]]; then
 mkdir -p third_party/spirv-headers/src third_party/spirv-tools/src third_party/vulkan-headers/src \
     third_party/vulkan-loader/src third_party/vulkan-tools/src third_party/vulkan_memory_allocator \
     third_party/zlib/google third_party/libdrm third_party/jsoncpp
@@ -38,11 +39,19 @@ source_set("vulkan_memory_allocator") {
 GN
 printf '%s\n' '#define VMA_IMPLEMENTATION' '#include <vk_mem_alloc.h>' > third_party/vulkan_memory_allocator/vma.cpp
 cp "$PREFIX/include/volk.h" "$PREFIX/include/volk.c" src/third_party/volk/
+fi
+mkdir -p third_party/zlib/google
 cat > third_party/zlib/BUILD.gn <<'GN'
 config("zlib_config") {
-  include_dirs = [ getenv("PREFIX") + "/include" ]
-  lib_dirs = [ getenv("PREFIX") + "/lib" ]
-  libs = [ "z" ]
+  if (is_win) {
+    prefix = string_replace(getenv("LIBRARY_PREFIX"), "\\", "/")
+    libs = [ "zlib.lib" ]
+  } else {
+    prefix = getenv("PREFIX")
+    libs = [ "z" ]
+  }
+  include_dirs = [ prefix + "/include" ]
+  lib_dirs = [ prefix + "/lib" ]
 }
 GN
 cat > third_party/zlib/google/BUILD.gn <<'GN'
@@ -53,6 +62,7 @@ source_set("compression_utils_portable") {
 GN
 base64 -d < compression_utils_portable.cc.base64 > third_party/zlib/google/compression_utils_portable.cc
 base64 -d < compression_utils_portable.h.base64 > third_party/zlib/google/compression_utils_portable.h
+if [[ "$target_platform" == linux-* ]]; then
 cat > third_party/libdrm/BUILD.gn <<'GN'
 import("//build/config/linux/pkg_config.gni")
 pkg_config("drm_config") { packages = [ "libdrm" ] }
@@ -63,7 +73,30 @@ import("//build/config/linux/pkg_config.gni")
 pkg_config("jsoncpp_config") { packages = [ "jsoncpp" ] }
 group("jsoncpp") { public_configs = [ ":jsoncpp_config" ] }
 GN
+fi
 # Avoid compiling ANGLE's vendored xxhash implementation.
-sed -i '/"src\/common\/third_party\/xxhash",/d' BUILD.gn
-sed -i '/^angle_source_set("xxhash") {/,/^}/c\
-config("xxhash_config") {\n  include_dirs = [ getenv("PREFIX") + "/include" ]\n  lib_dirs = [ getenv("PREFIX") + "/lib" ]\n  libs = [ "xxhash" ]\n}\ngroup("xxhash") { public_configs = [ ":xxhash_config" ] }' BUILD.gn
+# Rewrite only the GN target and the vendored include path.
+while IFS= read -r line; do
+    case "$line" in
+        *'"src/common/third_party/xxhash",'*) continue ;;
+        'angle_source_set("xxhash") {')
+            cat <<'GN'
+config("xxhash_config") {
+  if (is_win) {
+    prefix = string_replace(getenv("LIBRARY_PREFIX"), "\\", "/")
+    libs = [ "xxhash.lib" ]
+  } else {
+    prefix = getenv("PREFIX")
+    libs = [ "xxhash" ]
+  }
+  include_dirs = [ prefix + "/include" ]
+  lib_dirs = [ prefix + "/lib" ]
+}
+group("xxhash") { public_configs = [ ":xxhash_config" ] }
+GN
+            while IFS= read -r line && [[ "$line" != '}' ]]; do :; done
+            ;;
+        *) printf '%s\n' "$line" ;;
+    esac
+done < BUILD.gn > BUILD.gn.new
+mv BUILD.gn.new BUILD.gn
