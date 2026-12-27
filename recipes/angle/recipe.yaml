@@ -63,6 +63,8 @@ requirements:
     - brush
     - cmake
     - ninja
+    - if: linux
+      then: pkg-config
     - python
     - ply
     - if: win
@@ -70,6 +72,8 @@ requirements:
   host:
     - zlib
     - xxhash
+    - if: linux
+      then: libdrm
   run:
     - if: linux
       then: libegl

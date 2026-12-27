@@ -26,16 +26,22 @@ diff --git a/Meta/CMake/vcpkg/overlay-ports/angle/cmake-buildsystem/CMakeLists.t
          ${zlib_wrapper_sources}
          ${angle_gl_enum_utils}
      )
-@@ -256,7 +256,7 @@
+@@ -256,7 +256,13 @@
          LIBANGLE_IMPLEMENTATION
      )
      target_compile_definitions(ANGLE PUBLIC ${ANGLE_DEFINITIONS})
 -    target_link_libraries(ANGLE PRIVATE ZLIB::ZLIB ${CMAKE_DL_LIBS})
 +    target_link_libraries(ANGLE PRIVATE ZLIB::ZLIB ${XXHASH_LIBRARY} ${CMAKE_DL_LIBS})
++    if (is_linux)
++        find_package(PkgConfig REQUIRED)
++        pkg_check_modules(LIBDRM REQUIRED IMPORTED_TARGET libdrm)
++        target_compile_definitions(ANGLE PRIVATE ANGLE_USE_GBM ANGLE_HAS_LIBDRM)
++        target_link_libraries(ANGLE PRIVATE PkgConfig::LIBDRM)
++    endif()
  
      find_package(Threads REQUIRED)
      target_link_libraries(ANGLE PRIVATE Threads::Threads)
-@@ -278,11 +278,11 @@
+@@ -278,11 +284,11 @@
      if (WIN32)
          # Output library name according to the .def
          target_sources(GLESv2 PRIVATE src/libGLESv2/libGLESv2_autogen.def)
@@ -50,7 +56,7 @@ diff --git a/Meta/CMake/vcpkg/overlay-ports/angle/cmake-buildsystem/CMakeLists.t
      endif()
  
      add_library(GLESv2Framework INTERFACE)
-@@ -308,11 +308,11 @@
+@@ -308,11 +314,11 @@
          if (WIN32)
              # Output library names according to the .def
              target_sources(EGL PRIVATE src/libEGL/libEGL_autogen.def)
@@ -65,7 +71,7 @@ diff --git a/Meta/CMake/vcpkg/overlay-ports/angle/cmake-buildsystem/CMakeLists.t
          endif()
  
          add_library(EGLFramework INTERFACE)
-@@ -394,11 +394,11 @@
+@@ -394,11 +400,11 @@
  endif()
  set_target_properties(ANGLE PROPERTIES EXPORT_NAME libANGLE)
  
@@ -79,7 +85,7 @@ diff --git a/Meta/CMake/vcpkg/overlay-ports/angle/cmake-buildsystem/CMakeLists.t
      endif()
  endforeach()
  
-@@ -411,32 +411,7 @@
+@@ -411,32 +417,7 @@
  install(EXPORT ANGLEExport FILE unofficial-angle-targets.cmake NAMESPACE unofficial::angle:: DESTINATION share/unofficial-angle)
  install(FILES unofficial-angle-config.cmake DESTINATION share/unofficial-angle)
  
@@ -113,7 +119,7 @@ diff --git a/Meta/CMake/vcpkg/overlay-ports/angle/cmake-buildsystem/CMakeLists.t
  install(
      DIRECTORY "${ANGLE_FRAMEWORK_HEADERS_DIR}/"
      DESTINATION include/angle
-@@ -445,10 +420,6 @@
+@@ -445,10 +426,6 @@
      PATTERN "*.inc"
      PATTERN "CL" EXCLUDE
      PATTERN "GLSLANG" EXCLUDE
