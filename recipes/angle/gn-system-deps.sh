@@ -1,21 +1,38 @@
 # Sourced by build.sh. Map Chromium/ANGLE GN targets to conda-forge libraries.
-if [[ "$target_platform" == linux-* ]]; then
-mkdir -p third_party/spirv-headers/src third_party/spirv-tools/src third_party/vulkan-headers/src \
-    third_party/vulkan-loader/src third_party/vulkan-tools/src third_party/vulkan_memory_allocator \
-    third_party/zlib/google third_party/libdrm
+mkdir -p third_party/spirv-headers/src third_party/spirv-tools/src
 cat > third_party/spirv-headers/src/BUILD.gn <<'GN'
-config("spirv_include") { include_dirs = [ getenv("PREFIX") + "/include" ] }
+config("spirv_include") {
+  prefix = getenv("PREFIX")
+  if (is_win) {
+    prefix = string_replace(getenv("LIBRARY_PREFIX"), "\\", "/")
+  }
+  include_dirs = [ prefix + "/include" ]
+}
 group("spv_headers") { public_configs = [ ":spirv_include" ] }
 GN
 cat > third_party/spirv-tools/src/BUILD.gn <<'GN'
-config("spirv_include") { include_dirs = [ getenv("PREFIX") + "/include" ] }
+config("spirv_include") {
+  prefix = getenv("PREFIX")
+  if (is_win) {
+    prefix = string_replace(getenv("LIBRARY_PREFIX"), "\\", "/")
+  }
+  include_dirs = [ prefix + "/include" ]
+}
 config("spirv_link") {
-  lib_dirs = [ getenv("PREFIX") + "/lib" ]
+  prefix = getenv("PREFIX")
   libs = [ "SPIRV-Tools" ]
+  if (is_win) {
+    prefix = string_replace(getenv("LIBRARY_PREFIX"), "\\", "/")
+    libs = [ "SPIRV-Tools.lib" ]
+  }
+  lib_dirs = [ prefix + "/lib" ]
 }
 group("spvtools_headers") { public_configs = [ ":spirv_include" ] }
 group("spvtools_val") { public_configs = [ ":spirv_include", ":spirv_link" ] }
 GN
+if [[ "$target_platform" == linux-* ]]; then
+mkdir -p third_party/vulkan-headers/src third_party/vulkan-loader/src third_party/vulkan-tools/src \
+    third_party/vulkan_memory_allocator third_party/libdrm
 cat > third_party/vulkan-headers/src/BUILD.gn <<'GN'
 config("vulkan_include") {
   include_dirs = [ getenv("PREFIX") + "/include" ]

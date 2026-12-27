@@ -66,6 +66,8 @@ requirements:
   host:
     - zlib
     - xxhash
+    - spirv-headers
+    - spirv-tools
     - if: linux
       then:
         - libdrm
@@ -79,8 +81,6 @@ requirements:
         - wayland
         - libvulkan-headers
         - vulkan-volk
-        - spirv-headers
-        - spirv-tools
         - vulkan-memory-allocator >=3.5.0,<4
   run:
     - if: linux
