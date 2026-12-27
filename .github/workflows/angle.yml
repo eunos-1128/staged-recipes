@@ -28,3 +28,26 @@ jobs:
           cache: false
       - name: Build and test ANGLE
         run: pixi exec -c conda-forge --spec rattler-build=0.82.0 rattler-build build -r recipes/angle -m variants-${{ matrix.variants }}.yaml -c conda-forge --target-platform ${{ matrix.platform }} --log-style plain --color never
+
+      - name: Test native Wayland Vulkan window
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends weston
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          export WAYLAND_DISPLAY=angle-ci
+          renderer_arg=--use-pixman
+          if weston --help 2>&1 | grep -q -- "--renderer"; then renderer_arg=--renderer=pixman; fi
+          weston --backend=headless-backend.so "$renderer_arg" --shell=kiosk-shell.so --no-config --socket="$WAYLAND_DISPLAY" --idle-time=0 --width=128 --height=128 --log="$XDG_RUNTIME_DIR/weston.log" &
+          weston_pid=$!
+          trap 'kill "$weston_pid" 2>/dev/null || true; wait "$weston_pid" 2>/dev/null || true; cat "$XDG_RUNTIME_DIR/weston.log" || true; rm -rf "$XDG_RUNTIME_DIR"' EXIT
+          for i in {1..100}; do
+            test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" && break
+            kill -0 "$weston_pid"
+            sleep 0.1
+          done
+          test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
+          pixi exec -c "file://$PWD/output" -c conda-forge --spec angle=7258 --spec mesa-lavapipe --spec wayland --spec wayland-protocols bash .github/ci/test-wayland.sh
