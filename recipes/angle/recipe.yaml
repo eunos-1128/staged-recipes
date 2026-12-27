@@ -42,8 +42,6 @@ build:
   script:
     interpreter: brush
     file: build.sh
-    env:
-      ANGLE_COMMIT: ${{ angle_commit }}
   variant:
     ignore_keys:
       - python
@@ -102,7 +100,7 @@ tests:
         - ${{ "Library/" if win }}include/angle/EGL/egl.h
         - ${{ "Library/" if win }}include/angle/GLES2/gl2.h
         - ${{ "Library/" if win }}share/unofficial-angle/unofficial-angle-config.cmake
-        - lib/pkgconfig/angle.pc
+        - ${{ "Library/" if win }}lib/pkgconfig/angle.pc
   - script:
       interpreter: brush
       content:
@@ -125,9 +123,9 @@ tests:
         - cmake
         - ninja
         - ${{ compiler('c') }}
-        - ${{ compiler('cxx') }}
         - ${{ stdlib('c') }}
-        - pkgconf
+        - if: linux
+          then: pkgconf
       run:
         - if: linux
           then: mesa-lavapipe

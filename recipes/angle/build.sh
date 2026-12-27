@@ -1,7 +1,5 @@
 set -euo pipefail
-set +x
 source "$RECIPE_DIR/gn-system-deps.sh"
-set -x
 
 cat > build/config/gclient_args.gni <<'GN'
 checkout_angle_internal = false
@@ -14,7 +12,7 @@ if [[ "$target_platform" != win-* ]]; then
 # GN uses unprefixed compiler names. Select the conda compilers.
 mkdir -p conda-toolchain
 cat > conda-toolchain/conda-compiler <<'SH'
-#!/usr/bin/env bash
+#!/usr/bin/env brush
 if [[ "${0##*/}" == gcc || "${0##*/}" == clang ]]; then
     compiler="$CC"
     compile_flags="$CFLAGS"
@@ -54,7 +52,6 @@ fi
 
 # Native standalone ANGLE GN build, mirroring the features of the verified CMake package.
 gn_args='
-    is_clang=false
     angle_enable_null=false
     is_component_build=true
     is_debug=false
@@ -70,17 +67,17 @@ gn_args='
     angle_enable_abseil=false
     angle_has_astc_encoder=false
     angle_has_rapidjson=false
-    angle_enable_renderdoc=false
     angle_enable_wgpu=false
     angle_libs_suffix="_angle"
 '
+install_prefix="$PREFIX"
+script_executable="$BUILD_PREFIX/bin/python"
 case "$target_platform" in
     linux-*)
-        gn_args="$gn_args angle_enable_vulkan=true angle_use_gbm=true use_libpci=false"
+        gn_args="$gn_args is_clang=false angle_enable_vulkan=true angle_use_gbm=true use_libpci=false"
         ;;
     osx-*)
-        gn_args="${gn_args/is_clang=false/is_clang=true}"
-        gn_args="$gn_args use_system_xcode=true angle_enable_vulkan=false angle_build_vulkan_system_info=false"
+        gn_args="$gn_args is_clang=true use_system_xcode=true angle_enable_vulkan=false angle_build_vulkan_system_info=false"
         clang_resource_dir="$("$CC" --print-resource-dir)"
         gn_args="$gn_args clang_version=\"${clang_resource_dir##*/}\""
         gn_args="$gn_args clang_base_path=\"$PWD/conda-toolchain\" mac_deployment_target=\"$MACOSX_DEPLOYMENT_TARGET\" mac_min_system_version=\"$MACOSX_DEPLOYMENT_TARGET\""
@@ -95,24 +92,17 @@ case "$target_platform" in
         # vcvarsall. Reuse the native x64 environment activated by conda-forge.
         git apply "$RECIPE_DIR/gn-windows-toolchain.patch"
         printf '%s\n' "${SOURCE_DATE_EPOCH:-1755561600}" > build/util/LASTCHANGE.committime
-        gn_args="$gn_args angle_enable_vulkan=false angle_build_vulkan_system_info=false"
+        gn_args="$gn_args is_clang=false angle_enable_vulkan=false angle_build_vulkan_system_info=false"
+        install_prefix="$LIBRARY_PREFIX"
+        script_executable="$BUILD_PREFIX/python.exe"
         ;;
 esac
-# Use the build environment's interpreter (Windows does not provide python3.exe).
-script_executable="$BUILD_PREFIX/bin/python"
-if [[ "$target_platform" == win-* ]]; then
-    script_executable="$BUILD_PREFIX/python.exe"
-fi
 # Avoid configuring unused feature/test targets and their dependencies.
 printf '%s\n' 'root_patterns = [ "//:libEGL", "//:libGLESv2" ]' >> .gn
 gn gen out --script-executable="$script_executable" --args="$gn_args"
 ninja -C out -j "$CPU_COUNT" libEGL libGLESv2
 
-install_prefix="$PREFIX"
-if [[ "$target_platform" == win-* ]]; then
-    install_prefix="$LIBRARY_PREFIX"
-fi
-mkdir -p "$install_prefix/lib" "$install_prefix/include/angle" "$install_prefix/share/unofficial-angle" "$PREFIX/lib/pkgconfig"
+mkdir -p "$install_prefix/lib" "$install_prefix/include/angle" "$install_prefix/share/unofficial-angle" "$install_prefix/lib/pkgconfig"
 case "$target_platform" in
     linux-*) install -m 755 out/libEGL_angle.so out/libGLESv2_angle.so "$install_prefix/lib/" ;;
     osx-*) install -m 755 out/libEGL_angle.dylib out/libGLESv2_angle.dylib "$install_prefix/lib/" ;;
@@ -143,15 +133,15 @@ foreach(_library IN ITEMS EGL GLESv2)
     endif()
 endforeach()
 CMAKE
-cat > "$PREFIX/lib/pkgconfig/angle.pc" <<'PC'
-prefix=${pcfiledir}/../..
-libdir=${prefix}/lib
-includedir=${prefix}/include/angle
+cat > "$install_prefix/lib/pkgconfig/angle.pc" <<PC
+prefix=\${pcfiledir}/../..
+libdir=\${prefix}/lib
+includedir=\${prefix}/include/angle
 Name: angle
 Description: OpenGL ES implementation
-Version: 7258
-Libs: -L${libdir} -lEGL_angle -lGLESv2_angle
-Cflags: -I${includedir}
+Version: $PKG_VERSION
+Libs: -L\${libdir} -lEGL_angle -lGLESv2_angle
+Cflags: -I\${includedir}
 PC
 if [[ "$target_platform" == linux-* ]]; then
 # Preserve the license notices of the system header/source components compiled into ANGLE.
