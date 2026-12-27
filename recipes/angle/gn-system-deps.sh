@@ -2,7 +2,7 @@
 if [[ "$target_platform" == linux-* ]]; then
 mkdir -p third_party/spirv-headers/src third_party/spirv-tools/src third_party/vulkan-headers/src \
     third_party/vulkan-loader/src third_party/vulkan-tools/src third_party/vulkan_memory_allocator \
-    third_party/zlib/google third_party/libdrm third_party/jsoncpp
+    third_party/zlib/google third_party/libdrm
 cat > third_party/spirv-headers/src/BUILD.gn <<'GN'
 config("spirv_include") { include_dirs = [ getenv("PREFIX") + "/include" ] }
 group("spv_headers") { public_configs = [ ":spirv_include" ] }
@@ -67,11 +67,6 @@ cat > third_party/libdrm/BUILD.gn <<'GN'
 import("//build/config/linux/pkg_config.gni")
 pkg_config("drm_config") { packages = [ "libdrm" ] }
 group("libdrm") { public_configs = [ ":drm_config" ] }
-GN
-cat > third_party/jsoncpp/BUILD.gn <<'GN'
-import("//build/config/linux/pkg_config.gni")
-pkg_config("jsoncpp_config") { packages = [ "jsoncpp" ] }
-group("jsoncpp") { public_configs = [ ":jsoncpp_config" ] }
 GN
 fi
 # Avoid compiling ANGLE's vendored xxhash implementation.
