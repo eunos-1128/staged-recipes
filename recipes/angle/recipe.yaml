@@ -108,6 +108,7 @@ tests:
           then:
             - export ANGLE_VALIDATE_GRAPHICS=1
             - export DISPLAY=:99
+            - export XAUTHORITY=/tmp/angle-ci-xauthority
             - export LIBGL_ALWAYS_SOFTWARE=1
             - export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
             - export LIBGL_DRIVERS_PATH=/usr/lib/x86_64-linux-gnu/dri
