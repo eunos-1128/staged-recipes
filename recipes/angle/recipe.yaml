@@ -118,7 +118,9 @@ about:
     - LICENSE
     - LICENSE.chromium
     - include/KHR/khrplatform.h
-    - LICENSE.Apache-2.0
+    - src/libANGLE/overlay/LICENSE.txt
+    - if: win
+      then: src/third_party/khronos/GL/wglext.h
     - ladybird/LICENSE
 
 extra:

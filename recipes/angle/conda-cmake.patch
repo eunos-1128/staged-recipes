@@ -1,17 +1,7 @@
 diff --git a/Meta/CMake/vcpkg/overlay-ports/angle/cmake-buildsystem/CMakeLists.txt b/Meta/CMake/vcpkg/overlay-ports/angle/cmake-buildsystem/CMakeLists.txt
 --- a/Meta/CMake/vcpkg/overlay-ports/angle/cmake-buildsystem/CMakeLists.txt
 +++ b/Meta/CMake/vcpkg/overlay-ports/angle/cmake-buildsystem/CMakeLists.txt
-@@ -7,7 +7,8 @@
- set(ANGLE_FRAMEWORK_HEADERS_DIR "${CMAKE_BINARY_DIR}/ANGLE/headers")
- 
- set(USE_ANGLE_EGL ON)
--if (NOT WINDOWS_STORE AND NOT USE_METAL)
-+# Ladybird uses Direct3D on Windows and Metal on macOS.
-+if (NOT WIN32 AND NOT USE_METAL)
-     set(USE_OPENGL ON)
- endif()
- 
-@@ -70,6 +71,7 @@
+@@ -70,6 +70,7 @@
  endif()
  
  find_package(ZLIB REQUIRED)
@@ -19,11 +9,12 @@ diff --git a/Meta/CMake/vcpkg/overlay-ports/angle/cmake-buildsystem/CMakeLists.t
  
  ##################################################
  
-@@ -160,7 +162,6 @@
+@@ -160,7 +161,7 @@
      "${CMAKE_CURRENT_SOURCE_DIR}/src"
      "${CMAKE_CURRENT_SOURCE_DIR}/src/common/third_party/base"
      "${CMAKE_CURRENT_SOURCE_DIR}/src/common/base"
 -    "${CMAKE_CURRENT_SOURCE_DIR}/src/common/third_party/xxhash"
++    "${CMAKE_CURRENT_SOURCE_DIR}/src/third_party/khronos"
      "${CMAKE_CURRENT_SOURCE_DIR}/third_party/zlib/google"
      "${CMAKE_CURRENT_BINARY_DIR}/include"
  )
