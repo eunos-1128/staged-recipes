@@ -20,10 +20,11 @@ config("spirv_include") {
 }
 config("spirv_link") {
   prefix = getenv("PREFIX")
-  libs = [ "SPIRV-Tools" ]
   if (is_win) {
     prefix = string_replace(getenv("LIBRARY_PREFIX"), "\\", "/")
     libs = [ "SPIRV-Tools.lib" ]
+  } else {
+    libs = [ "SPIRV-Tools" ]
   }
   lib_dirs = [ prefix + "/lib" ]
 }

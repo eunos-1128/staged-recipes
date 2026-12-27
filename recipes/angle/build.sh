@@ -10,12 +10,12 @@ checkout_angle_restricted_traces = false
 generate_location_tags = false
 GN
 
-if [[ "$target_platform" == linux-* ]]; then
-# GN's GCC toolchain uses unprefixed command names. Select the conda compilers.
+if [[ "$target_platform" != win-* ]]; then
+# GN uses unprefixed compiler names. Select the conda compilers.
 mkdir -p conda-toolchain
 cat > conda-toolchain/conda-compiler <<'SH'
 #!/usr/bin/env bash
-if [[ "${0##*/}" == gcc ]]; then
+if [[ "${0##*/}" == gcc || "${0##*/}" == clang ]]; then
     compiler="$CC"
     compile_flags="$CFLAGS"
 else
@@ -32,12 +32,24 @@ done
 exec "$compiler" $CPPFLAGS $compile_flags $link_flags "$@"
 SH
 chmod +x conda-toolchain/conda-compiler
-ln -s conda-compiler conda-toolchain/gcc
-ln -s conda-compiler conda-toolchain/g++
-ln -s "$(command -v "$AR")" conda-toolchain/ar
-ln -s "$(command -v "$NM")" conda-toolchain/nm
-ln -s "$(command -v "${READELF:-readelf}")" conda-toolchain/readelf
-export PATH="$PWD/conda-toolchain:$PATH"
+if [[ "$target_platform" == linux-* ]]; then
+    ln -s conda-compiler conda-toolchain/gcc
+    ln -s conda-compiler conda-toolchain/g++
+    ln -s "$(command -v "$AR")" conda-toolchain/ar
+    ln -s "$(command -v "$NM")" conda-toolchain/nm
+    ln -s "$(command -v "${READELF:-readelf}")" conda-toolchain/readelf
+    export PATH="$PWD/conda-toolchain:$PATH"
+else
+    mkdir -p conda-toolchain/bin
+    ln -s ../conda-compiler conda-toolchain/bin/clang
+    ln -s ../conda-compiler conda-toolchain/bin/clang++
+    ln -s "$BUILD_PREFIX/lib" conda-toolchain/lib
+    for tool in llvm-ar llvm-nm llvm-objdump llvm-strip dsymutil; do
+        if command -v "$tool" >/dev/null; then
+            ln -s "$(command -v "$tool")" "conda-toolchain/bin/$tool"
+        fi
+    done
+fi
 fi
 
 # Native standalone ANGLE GN build, mirroring the features of the verified CMake package.
@@ -74,9 +86,9 @@ case "$target_platform" in
     osx-*)
         gn_args="${gn_args/is_clang=false/is_clang=true}"
         gn_args="$gn_args use_system_xcode=true clang_use_chrome_plugins=false angle_enable_vulkan=false angle_build_vulkan_system_info=false"
-        clang_resource_dir="$("$BUILD_PREFIX/bin/clang" --print-resource-dir)"
+        clang_resource_dir="$("$CC" --print-resource-dir)"
         gn_args="$gn_args clang_version=\"${clang_resource_dir##*/}\""
-        gn_args="$gn_args clang_base_path=\"$BUILD_PREFIX\" mac_deployment_target=\"$MACOSX_DEPLOYMENT_TARGET\" mac_min_system_version=\"$MACOSX_DEPLOYMENT_TARGET\""
+        gn_args="$gn_args clang_base_path=\"$PWD/conda-toolchain\" mac_deployment_target=\"$MACOSX_DEPLOYMENT_TARGET\" mac_min_system_version=\"$MACOSX_DEPLOYMENT_TARGET\""
         if [[ -n "${CONDA_BUILD_SYSROOT:-}" ]]; then
             gn_args="$gn_args mac_sdk_path=\"$CONDA_BUILD_SYSROOT\""
         fi
