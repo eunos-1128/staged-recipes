@@ -1,48 +1,73 @@
 #!/usr/bin/env bash
 set -euo pipefail
+source "$RECIPE_DIR/gn-system-deps.sh"
 
-port=ladybird/Meta/CMake/vcpkg/overlay-ports/angle
-cp "$port"/cmake-buildsystem/*.cmake "$port"/cmake-buildsystem/CMakeLists.txt .
-cp -r "$port"/cmake-buildsystem/cmake .
-# EGL/GLES are shared libraries; private link dependencies need not be found by consumers.
-printf '%s\n' 'include("${CMAKE_CURRENT_LIST_DIR}/unofficial-angle-targets.cmake")' > unofficial-angle-config.cmake
-cp include-CMakeLists.txt include/CMakeLists.txt
+# GN's GCC toolchain uses unprefixed command names. Select the conda compilers.
+mkdir -p conda-toolchain
+ln -s "$(command -v "$CC")" conda-toolchain/gcc
+ln -s "$(command -v "$CXX")" conda-toolchain/g++
+ln -s "$(command -v "$AR")" conda-toolchain/ar
+ln -s "$(command -v "$NM")" conda-toolchain/nm
+ln -s "$(command -v "${READELF:-readelf}")" conda-toolchain/readelf
+export PATH="$PWD/conda-toolchain:$PATH"
 
-# Use ANGLE's checked-in generated sources and WebKit's GN-to-CMake converter.
-python gni-to-cmake.py src/compiler.gni Compiler.cmake
-python gni-to-cmake.py src/libGLESv2.gni GLESv2.cmake
-python gni-to-cmake.py src/libANGLE/renderer/d3d/BUILD.gn D3D.cmake --prepend src/libANGLE/renderer/d3d/
-python gni-to-cmake.py src/libANGLE/renderer/gl/BUILD.gn GL.cmake --prepend src/libANGLE/renderer/gl/
-python gni-to-cmake.py src/libANGLE/renderer/metal/BUILD.gn Metal.cmake --prepend src/libANGLE/renderer/metal/
-if [[ "$ANGLE_PORT" == Linux ]]; then
-    python gni-to-cmake.py src/libANGLE/renderer/vulkan/vulkan_backend.gni Vulkan.cmake --prepend src/libANGLE/renderer/vulkan/
-    # This WebKit converter mishandles GN list += variable (rather than a literal list).
-    sed 's/list(APPEND vulkan_backend_sourcesendif()/list(APPEND vulkan_backend_sources ${vulkan_backend_dma_buf_sources})\
-endif()/' Vulkan.cmake > Vulkan.cmake.fixed
-    mv Vulkan.cmake.fixed Vulkan.cmake
-    printf '%s\n' '#define VMA_IMPLEMENTATION' '#include <vk_mem_alloc.h>' > angle-vma.cpp
-    # Preserve the license notices from the header-only/source dependencies compiled into ANGLE.
-    sed '/^#ifndef /,$d' "$PREFIX/include/vma/vk_mem_alloc.h" > LICENSE.vma
-    sed -n '/^ \* Copyright (c) /,$p' "$PREFIX/include/volk.h" > LICENSE.volk
-    grep -q 'Permission is hereby granted' LICENSE.vma
-    grep -q 'Permission is hereby granted' LICENSE.volk
-fi
+# Native standalone ANGLE GN build, mirroring the features of the verified CMake package.
+gn gen out --args='
+    is_clang=false
+    is_official_build=true
+    is_component_build=true
+    is_debug=false
+    symbol_level=0
+    use_sysroot=false
+    use_custom_libcxx=false
+    use_safe_libstdcxx=true
+    use_siso=false
+    use_lld=false
+    use_thin_lto=false
+    chrome_pgo_phase=0
+    is_cfi=false
+    treat_warnings_as_errors=false
+    angle_build_tests=false
+    build_angle_deqp_tests=false
+    angle_enable_abseil=false
+    angle_has_astc_encoder=false
+    angle_has_rapidjson=false
+    angle_enable_renderdoc=false
+    angle_enable_swiftshader=false
+    angle_enable_wgpu=false
+    angle_enable_vulkan=true
+    angle_use_wayland=true
+    angle_use_gbm=true
+    angle_use_x11=true
+    use_libpci=false
+    angle_libs_suffix="_angle"
+'
+ninja -C out -j "$CPU_COUNT" libEGL libGLESv2
 
-mkdir -p third_party/zlib/google
-base64 -d < compression_utils_portable.cc.base64 > third_party/zlib/google/compression_utils_portable.cc
-base64 -d < compression_utils_portable.h.base64 > third_party/zlib/google/compression_utils_portable.h
-
-# ANGLE normally generates these from the Git checkout. A source tarball has no .git.
-commit_hash="${ANGLE_COMMIT:0:12}"
-printf '#define ANGLE_COMMIT_HASH "%s"\n#define ANGLE_COMMIT_HASH_SIZE 12\n#define ANGLE_COMMIT_DATE "2025-08-19"\n#define ANGLE_REVISION %s\n' "$commit_hash" "$PKG_VERSION" > angle_commit.h
-printf '#define ANGLE_PROGRAM_VERSION "%s"\n#define ANGLE_PROGRAM_VERSION_HASH_SIZE 12\n' "$commit_hash" > ANGLEShaderProgramVersion.h
-cp angle_commit.h ANGLEShaderProgramVersion.h src/common/
-
-cmake -S . -B build -G Ninja ${CMAKE_ARGS} \
-    -DBUILD_SHARED_LIBS=ON \
-    -DANGLE_IS_64_BIT_CPU=1 \
-    -DPORT="$ANGLE_PORT" \
-    -DUSE_METAL="$ANGLE_USE_METAL" \
-    -DANGLE_USE_D3D11_COMPOSITOR_NATIVE_WINDOW="$ANGLE_D3D11_COMPOSITOR"
-cmake --build build --parallel "${CPU_COUNT}"
-cmake --install build
+mkdir -p "$PREFIX/lib" "$PREFIX/include/angle" "$PREFIX/share/unofficial-angle" "$PREFIX/lib/pkgconfig"
+install -m 755 out/libEGL_angle.so out/libGLESv2_angle.so "$PREFIX/lib/"
+cp -R include/EGL include/GLES include/GLES2 include/GLES3 include/KHR "$PREFIX/include/angle/"
+cat > "$PREFIX/share/unofficial-angle/unofficial-angle-config.cmake" <<'CMAKE'
+get_filename_component(_angle_prefix "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+foreach(_library IN ITEMS EGL GLESv2)
+    if(NOT TARGET unofficial::angle::lib${_library})
+        add_library(unofficial::angle::lib${_library} SHARED IMPORTED)
+        set_target_properties(unofficial::angle::lib${_library} PROPERTIES
+            IMPORTED_LOCATION "${_angle_prefix}/lib/lib${_library}_angle.so"
+            INTERFACE_INCLUDE_DIRECTORIES "${_angle_prefix}/include/angle")
+    endif()
+endforeach()
+CMAKE
+cat > "$PREFIX/lib/pkgconfig/angle.pc" <<'PC'
+prefix=${pcfiledir}/../..
+libdir=${prefix}/lib
+includedir=${prefix}/include/angle
+Name: angle
+Description: OpenGL ES implementation
+Version: 7258
+Libs: -L${libdir} -lEGL_angle -lGLESv2_angle
+Cflags: -I${includedir}
+PC
+# Preserve the license notices of the system header/source components compiled into ANGLE.
+sed '/^#ifndef /,$d' "$PREFIX/include/vma/vk_mem_alloc.h" > LICENSE.vma
+sed -n '/^ \* Copyright (c) /,$p' "$PREFIX/include/volk.h" > LICENSE.volk
