@@ -37,4 +37,4 @@ jobs:
           __EGL_VENDOR_LIBRARY_FILENAMES: /usr/share/glvnd/egl_vendor.d/50_mesa.json
           LIBGL_DRIVERS_PATH: /usr/lib/x86_64-linux-gnu/dri
           EGL_LOG_LEVEL: debug
-        run: xvfb-run -a pixi exec -c conda-forge --spec rattler-build=0.82.0 rattler-build build -r recipes/angle -m variants-${{ matrix.variants }}.yaml -c conda-forge --target-platform ${{ matrix.platform }} --log-style plain --color never
+        run: xvfb-run -n 99 pixi exec -c conda-forge --spec rattler-build=0.82.0 rattler-build build -r recipes/angle -m variants-${{ matrix.variants }}.yaml -c conda-forge --target-platform ${{ matrix.platform }} --log-style plain --color never

@@ -104,6 +104,14 @@ tests:
           then: cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="$LIBRARY_PREFIX"
           else: cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="$PREFIX"
         - cmake --build build
+        - if: linux
+          then:
+            - export ANGLE_VALIDATE_GRAPHICS=1
+            - export DISPLAY=:99
+            - export LIBGL_ALWAYS_SOFTWARE=1
+            - export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+            - export LIBGL_DRIVERS_PATH=/usr/lib/x86_64-linux-gnu/dri
+            - export EGL_LOG_LEVEL=debug
         - if: win
           then: ./build/test-angle.exe
           else: ./build/test-angle
