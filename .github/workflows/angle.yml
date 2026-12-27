@@ -1,7 +1,7 @@
 name: ANGLE platform validation
 on:
   push:
-    branches: [test-angle-7258-platforms-20261227]
+    branches: [test-angle-vulkan-20261227]
 permissions:
   contents: read
 jobs:
@@ -27,4 +27,4 @@ jobs:
           run-install: false
           cache: false
       - name: Build and test ANGLE
-        run: xvfb-run -a pixi exec -c conda-forge --spec rattler-build=0.82.0 rattler-build build -r recipes/angle -m variants-${{ matrix.variants }}.yaml -c conda-forge --target-platform ${{ matrix.platform }} --log-style plain --color never
+        run: pixi exec -c conda-forge --spec rattler-build=0.82.0 rattler-build build -r recipes/angle -m variants-${{ matrix.variants }}.yaml -c conda-forge --target-platform ${{ matrix.platform }} --log-style plain --color never

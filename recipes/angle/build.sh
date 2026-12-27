@@ -14,6 +14,15 @@ python gni-to-cmake.py src/libGLESv2.gni GLESv2.cmake
 python gni-to-cmake.py src/libANGLE/renderer/d3d/BUILD.gn D3D.cmake --prepend src/libANGLE/renderer/d3d/
 python gni-to-cmake.py src/libANGLE/renderer/gl/BUILD.gn GL.cmake --prepend src/libANGLE/renderer/gl/
 python gni-to-cmake.py src/libANGLE/renderer/metal/BUILD.gn Metal.cmake --prepend src/libANGLE/renderer/metal/
+if [[ "$ANGLE_PORT" == Linux ]]; then
+    python gni-to-cmake.py src/libANGLE/renderer/vulkan/vulkan_backend.gni Vulkan.cmake --prepend src/libANGLE/renderer/vulkan/
+    printf '%s\n' '#define VMA_IMPLEMENTATION' '#include <vk_mem_alloc.h>' > angle-vma.cpp
+    # Preserve the license notices from the header-only/source dependencies compiled into ANGLE.
+    sed '/^#ifndef /,$d' "$PREFIX/include/vma/vk_mem_alloc.h" > LICENSE.vma
+    sed -n '/^ \* Copyright (c) /,$p' "$PREFIX/include/volk.h" > LICENSE.volk
+    grep -q 'Permission is hereby granted' LICENSE.vma
+    grep -q 'Permission is hereby granted' LICENSE.volk
+fi
 
 mkdir -p third_party/zlib/google
 base64 -d < compression_utils_portable.cc.base64 > third_party/zlib/google/compression_utils_portable.cc
