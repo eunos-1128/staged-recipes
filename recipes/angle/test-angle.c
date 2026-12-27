@@ -14,6 +14,10 @@ int main(void) {
     if (!strstr(extensions, "EGL_ANGLE_platform_angle_d3d") ||
         !strstr(extensions, "EGL_ANGLE_platform_angle_opengl")) return 2;
 #endif
+#ifdef __APPLE__
+    if (!strstr(extensions, "EGL_ANGLE_platform_angle_metal") ||
+        !strstr(extensions, "EGL_ANGLE_platform_angle_opengl")) return 3;
+#endif
     (void)glGetError();
     return 0;
 }
