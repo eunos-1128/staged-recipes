@@ -1,7 +1,7 @@
 name: ANGLE platform validation
 on:
   push:
-    branches: [test-angle-vulkan-20261227]
+    branches: [test-angle-integrated-20261227]
 permissions:
   contents: read
 jobs:
@@ -13,6 +13,15 @@ jobs:
           - runner: ubuntu-24.04
             platform: linux-64
             variants: linux
+          - runner: macos-15
+            platform: osx-arm64
+            variants: osx
+          - runner: macos-15-intel
+            platform: osx-64
+            variants: osx
+          - runner: windows-2022
+            platform: win-64
+            variants: win
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 50
     env:

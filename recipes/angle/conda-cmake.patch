@@ -1,6 +1,15 @@
 diff --git a/Meta/CMake/vcpkg/overlay-ports/angle/cmake-buildsystem/CMakeLists.txt b/Meta/CMake/vcpkg/overlay-ports/angle/cmake-buildsystem/CMakeLists.txt
 --- a/Meta/CMake/vcpkg/overlay-ports/angle/cmake-buildsystem/CMakeLists.txt
 +++ b/Meta/CMake/vcpkg/overlay-ports/angle/cmake-buildsystem/CMakeLists.txt
+@@ -7,7 +7,7 @@
+ set(ANGLE_FRAMEWORK_HEADERS_DIR "${CMAKE_BINARY_DIR}/ANGLE/headers")
+ 
+ set(USE_ANGLE_EGL ON)
+-if (NOT WINDOWS_STORE AND NOT USE_METAL)
++if (NOT WINDOWS_STORE)
+     set(USE_OPENGL ON)
+ endif()
+ 
 @@ -70,6 +70,7 @@
  endif()
  
@@ -94,12 +103,15 @@ diff --git a/Meta/CMake/vcpkg/overlay-ports/angle/cmake-buildsystem/CMakeLists.t
          ${zlib_wrapper_sources}
          ${angle_gl_enum_utils}
      )
-@@ -256,7 +310,17 @@
+@@ -256,7 +310,20 @@
          LIBANGLE_IMPLEMENTATION
      )
      target_compile_definitions(ANGLE PUBLIC ${ANGLE_DEFINITIONS})
 -    target_link_libraries(ANGLE PRIVATE ZLIB::ZLIB ${CMAKE_DL_LIBS})
 +    target_link_libraries(ANGLE PRIVATE ZLIB::ZLIB ${XXHASH_LIBRARY} ${CMAKE_DL_LIBS})
++    if (APPLE AND USE_OPENGL)
++        target_link_libraries(ANGLE PRIVATE "-framework OpenGL")
++    endif()
 +    if (is_linux)
 +        find_package(PkgConfig REQUIRED)
 +        pkg_check_modules(LIBDRM REQUIRED IMPORTED_TARGET libdrm)
@@ -113,7 +125,7 @@ diff --git a/Meta/CMake/vcpkg/overlay-ports/angle/cmake-buildsystem/CMakeLists.t
  
      find_package(Threads REQUIRED)
      target_link_libraries(ANGLE PRIVATE Threads::Threads)
-@@ -278,11 +342,11 @@
+@@ -278,11 +345,11 @@
      if (WIN32)
          # Output library name according to the .def
          target_sources(GLESv2 PRIVATE src/libGLESv2/libGLESv2_autogen.def)
@@ -128,7 +140,7 @@ diff --git a/Meta/CMake/vcpkg/overlay-ports/angle/cmake-buildsystem/CMakeLists.t
      endif()
  
      add_library(GLESv2Framework INTERFACE)
-@@ -308,11 +372,11 @@
+@@ -308,11 +375,11 @@
          if (WIN32)
              # Output library names according to the .def
              target_sources(EGL PRIVATE src/libEGL/libEGL_autogen.def)
@@ -143,7 +155,7 @@ diff --git a/Meta/CMake/vcpkg/overlay-ports/angle/cmake-buildsystem/CMakeLists.t
          endif()
  
          add_library(EGLFramework INTERFACE)
-@@ -394,11 +458,11 @@
+@@ -394,11 +461,11 @@
  endif()
  set_target_properties(ANGLE PROPERTIES EXPORT_NAME libANGLE)
  
@@ -157,12 +169,13 @@ diff --git a/Meta/CMake/vcpkg/overlay-ports/angle/cmake-buildsystem/CMakeLists.t
      endif()
  endforeach()
  
-@@ -411,32 +475,7 @@
+@@ -411,44 +478,15 @@
  install(EXPORT ANGLEExport FILE unofficial-angle-targets.cmake NAMESPACE unofficial::angle:: DESTINATION share/unofficial-angle)
  install(FILES unofficial-angle-config.cmake DESTINATION share/unofficial-angle)
  
--install(
--    DIRECTORY "${ANGLE_FRAMEWORK_HEADERS_DIR}/"
++# Install ANGLE's own EGL/GLES headers separately to avoid collisions with other OpenGL implementations.
+ install(
+     DIRECTORY "${ANGLE_FRAMEWORK_HEADERS_DIR}/"
 -    DESTINATION include
 -    FILES_MATCHING
 -    PATTERN "*.h"
@@ -187,11 +200,11 @@ diff --git a/Meta/CMake/vcpkg/overlay-ports/angle/cmake-buildsystem/CMakeLists.t
 -    PATTERN "GLES3/gl32.h" EXCLUDE
 -    PATTERN "GLES3/gl3platform.h" EXCLUDE
 -)
-+# Install ANGLE's own EGL/GLES headers separately to avoid collisions with other OpenGL implementations.
- install(
-     DIRECTORY "${ANGLE_FRAMEWORK_HEADERS_DIR}/"
+-install(
+-    DIRECTORY "${ANGLE_FRAMEWORK_HEADERS_DIR}/"
      DESTINATION include/angle
-@@ -445,10 +484,6 @@
+     FILES_MATCHING
+     PATTERN "*.h"
      PATTERN "*.inc"
      PATTERN "CL" EXCLUDE
      PATTERN "GLSLANG" EXCLUDE
