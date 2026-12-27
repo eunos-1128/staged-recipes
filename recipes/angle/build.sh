@@ -1,5 +1,7 @@
 set -euo pipefail
+set +x
 source "$RECIPE_DIR/gn-system-deps.sh"
+set -x
 
 cat > build/config/gclient_args.gni <<'GN'
 checkout_angle_internal = false
@@ -71,7 +73,7 @@ case "$target_platform" in
         ;;
     osx-*)
         gn_args="${gn_args/is_clang=false/is_clang=true}"
-        gn_args="$gn_args use_system_xcode=true clang_use_chrome_plugins=false angle_enable_vulkan=false"
+        gn_args="$gn_args use_system_xcode=true clang_use_chrome_plugins=false angle_enable_vulkan=false angle_build_vulkan_system_info=false"
         gn_args="$gn_args clang_base_path=\"$BUILD_PREFIX\" mac_deployment_target=\"$MACOSX_DEPLOYMENT_TARGET\" mac_min_system_version=\"$MACOSX_DEPLOYMENT_TARGET\""
         if [[ -n "${CONDA_BUILD_SYSROOT:-}" ]]; then
             gn_args="$gn_args mac_sdk_path=\"$CONDA_BUILD_SYSROOT\""
@@ -80,7 +82,12 @@ case "$target_platform" in
     win-*)
         export DEPOT_TOOLS_WIN_TOOLCHAIN=0
         export GYP_MSVS_VERSION=2022
-        gn_args="$gn_args angle_enable_vulkan=false angle_enable_gl=true"
+        # Chromium's default toolchain probes unneeded x86 MSVC and reruns
+        # vcvarsall. Reuse the native x64 environment activated by conda-forge.
+        git apply "$RECIPE_DIR/gn-windows-toolchain.patch"
+        printf '%s\n' "${SOURCE_DATE_EPOCH:-1755561600}" > build/util/LASTCHANGE.committime
+        gn_args="${gn_args/is_official_build=true/is_official_build=false}"
+        gn_args="$gn_args angle_enable_null=false angle_enable_vulkan=false angle_build_vulkan_system_info=false angle_enable_gl=true"
         ;;
 esac
 gn gen out --args="$gn_args"
