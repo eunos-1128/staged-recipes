@@ -25,6 +25,7 @@ index f4bb137f2..86495013b 100644
 +
  namespace angle
  {
+diff --git a/src/libEGL/libEGL_autogen.def b/src/libEGL/libEGL_autogen.def
 --- a/src/libEGL/libEGL_autogen.def
 +++ b/src/libEGL/libEGL_autogen.def
 @@ -5,5 +5,5 @@
@@ -34,6 +35,7 @@ index f4bb137f2..86495013b 100644
 +LIBRARY libEGL_angle
  EXPORTS
  
+diff --git a/src/libGLESv2/libGLESv2_autogen.def b/src/libGLESv2/libGLESv2_autogen.def
 --- a/src/libGLESv2/libGLESv2_autogen.def
 +++ b/src/libGLESv2/libGLESv2_autogen.def
 @@ -5,5 +5,5 @@
