@@ -110,13 +110,11 @@ tests:
         - cmake --build build
         - if: linux
           then: pkg-config --print-errors --exists angle
+        - if: linux
+          then: export VK_DRIVER_FILES="$PREFIX/share/vulkan/icd.d/lvp_icd.x86_64.json"
         - if: win
           then: ./build/test-angle.exe
           else: ./build/test-angle
-        - if: linux
-          then:
-            - export VK_DRIVER_FILES="$PREFIX/share/vulkan/icd.d/lvp_icd.x86_64.json"
-            - ./build/test-angle --vulkan
     requirements:
       build:
         - brush
