@@ -2,6 +2,13 @@
 set -euo pipefail
 source "$RECIPE_DIR/gn-system-deps.sh"
 
+cat > build/config/gclient_args.gni <<'GN'
+checkout_angle_internal = false
+checkout_angle_mesa = false
+checkout_angle_restricted_traces = false
+generate_location_tags = false
+GN
+
 # GN's GCC toolchain uses unprefixed command names. Select the conda compilers.
 mkdir -p conda-toolchain
 ln -s "$(command -v "$CC")" conda-toolchain/gcc
