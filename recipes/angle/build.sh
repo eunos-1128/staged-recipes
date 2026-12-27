@@ -74,6 +74,8 @@ case "$target_platform" in
     osx-*)
         gn_args="${gn_args/is_clang=false/is_clang=true}"
         gn_args="$gn_args use_system_xcode=true clang_use_chrome_plugins=false angle_enable_vulkan=false angle_build_vulkan_system_info=false"
+        clang_resource_dir="$("$BUILD_PREFIX/bin/clang" --print-resource-dir)"
+        gn_args="$gn_args clang_version=\"${clang_resource_dir##*/}\""
         gn_args="$gn_args clang_base_path=\"$BUILD_PREFIX\" mac_deployment_target=\"$MACOSX_DEPLOYMENT_TARGET\" mac_min_system_version=\"$MACOSX_DEPLOYMENT_TARGET\""
         if [[ -n "${CONDA_BUILD_SYSROOT:-}" ]]; then
             gn_args="$gn_args mac_sdk_path=\"$CONDA_BUILD_SYSROOT\""
