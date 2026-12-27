@@ -26,5 +26,15 @@ jobs:
           pixi-version: v0.87.0
           run-install: false
           cache: false
+      - name: Install GLES-capable software driver for exploratory validation
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libegl-mesa0 libgl1-mesa-dri libglx-mesa0 libgles2 xvfb xauth
       - name: Build and test ANGLE
+        env:
+          ANGLE_VALIDATE_GRAPHICS: "1"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          __EGL_VENDOR_LIBRARY_FILENAMES: /usr/share/glvnd/egl_vendor.d/50_mesa.json
+          LIBGL_DRIVERS_PATH: /usr/lib/x86_64-linux-gnu/dri
+          EGL_LOG_LEVEL: debug
         run: xvfb-run -a pixi exec -c conda-forge --spec rattler-build=0.82.0 rattler-build build -r recipes/angle -m variants-${{ matrix.variants }}.yaml -c conda-forge --target-platform ${{ matrix.platform }} --log-style plain --color never
