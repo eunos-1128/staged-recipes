@@ -44,7 +44,7 @@ else
     ln -s ../conda-compiler conda-toolchain/bin/clang
     ln -s ../conda-compiler conda-toolchain/bin/clang++
     ln -s "$BUILD_PREFIX/lib" conda-toolchain/lib
-    for tool in llvm-ar llvm-nm llvm-objdump llvm-strip dsymutil; do
+    for tool in llvm-ar llvm-nm llvm-objdump llvm-strip llvm-install-name-tool dsymutil; do
         if command -v "$tool" >/dev/null; then
             ln -s "$(command -v "$tool")" "conda-toolchain/bin/$tool"
         fi
@@ -85,7 +85,7 @@ case "$target_platform" in
         ;;
     osx-*)
         gn_args="${gn_args/is_clang=false/is_clang=true}"
-        gn_args="$gn_args use_system_xcode=true clang_use_chrome_plugins=false angle_enable_vulkan=false angle_build_vulkan_system_info=false"
+        gn_args="$gn_args use_system_xcode=true enable_dsyms=false enable_stripping=false clang_use_chrome_plugins=false angle_enable_vulkan=false angle_build_vulkan_system_info=false"
         clang_resource_dir="$("$CC" --print-resource-dir)"
         gn_args="$gn_args clang_version=\"${clang_resource_dir##*/}\""
         gn_args="$gn_args clang_base_path=\"$PWD/conda-toolchain\" mac_deployment_target=\"$MACOSX_DEPLOYMENT_TARGET\" mac_min_system_version=\"$MACOSX_DEPLOYMENT_TARGET\""
