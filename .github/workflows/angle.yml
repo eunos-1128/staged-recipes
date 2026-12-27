@@ -1,0 +1,39 @@
+name: ANGLE platform validation
+on:
+  push:
+    branches: [test-angle-simplified-20261227]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            platform: linux-64
+            variants: linux
+          - runner: macos-15
+            platform: osx-arm64
+            variants: osx
+          - runner: macos-15-intel
+            platform: osx-64
+            variants: osx
+          - runner: windows-2022
+            platform: win-64
+            variants: win
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 50
+    env:
+      CPU_COUNT: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: prefix-dev/setup-pixi@v0.11.4
+        with:
+          pixi-version: v0.87.0
+          run-install: false
+          cache: false
+      - name: Build and test ANGLE
+        run: pixi exec -c conda-forge --spec rattler-build=0.82.0 rattler-build build -r recipes/angle -m variants-${{ matrix.variants }}.yaml -c conda-forge --target-platform ${{ matrix.platform }} --log-style plain --color never
