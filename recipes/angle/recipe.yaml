@@ -73,10 +73,18 @@ requirements:
     - zlib
     - xxhash
     - if: linux
-      then: libdrm
+      then:
+        - libdrm
+        - libgl-devel
+        - libglx-devel
+        - xorg-libx11
+        - xorg-libxi
+        - xorg-libxext
   run:
     - if: linux
-      then: libegl
+      then:
+        - libegl
+        - libgl
   run_exports:
     - ${{ pin_subpackage('angle', upper_bound='x') }}
 
@@ -96,6 +104,11 @@ tests:
           then: cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="$LIBRARY_PREFIX"
           else: cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="$PREFIX"
         - cmake --build build
+        - if: linux
+          then:
+            - export LIBGL_ALWAYS_SOFTWARE=1
+            - export __EGL_VENDOR_LIBRARY_FILENAMES="$PREFIX/share/glvnd/egl_vendor.d/50_mesa.json"
+            - export LIBGL_DRIVERS_PATH="$PREFIX/lib/dri"
         - if: win
           then: ./build/test-angle.exe
           else: ./build/test-angle
@@ -107,6 +120,9 @@ tests:
         - ${{ compiler('c') }}
         - ${{ compiler('cxx') }}
         - ${{ stdlib('c') }}
+      run:
+        - if: linux
+          then: mesa-llvmpipe
     files:
       recipe:
         - CMakeLists.txt

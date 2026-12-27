@@ -7,6 +7,7 @@
 #include <GLES3/gl3.h>
 #include <string.h>
 #include <stdio.h>
+#include <stdlib.h>
 int main(void) {
     const char *extensions = eglQueryString(EGL_NO_DISPLAY, EGL_EXTENSIONS);
     if (!extensions || !strstr(extensions, "EGL_ANGLE_platform_angle") ||
@@ -17,8 +18,9 @@ int main(void) {
 #endif
 #ifdef __linux__
     if (!strstr(extensions, "EGL_KHR_platform_gbm") ||
-        !strstr(extensions, "EGL_ANGLE_platform_angle_device_type_egl_angle")) return 3;
-    puts("GBM and EGL device platform extensions enabled");
+        !strstr(extensions, "EGL_ANGLE_platform_angle_device_type_egl_angle") ||
+        !strstr(extensions, "EGL_ANGLE_x11_visual")) return 3;
+    puts("GBM, X11 and EGL device platform extensions enabled");
     const EGLAttrib attrs[] = {
         EGL_PLATFORM_ANGLE_TYPE_ANGLE, EGL_PLATFORM_ANGLE_TYPE_OPENGL_ANGLE,
         EGL_PLATFORM_ANGLE_NATIVE_PLATFORM_TYPE_ANGLE, EGL_PLATFORM_SURFACELESS_MESA, EGL_NONE
@@ -40,6 +42,19 @@ int main(void) {
         puts("DMA-BUF modifiers unavailable on this EGL driver; real GPU import not tested");
     }
     eglTerminate(display);
+    if (getenv("DISPLAY")) {
+        const EGLAttrib x11_attrs[] = {
+            EGL_PLATFORM_ANGLE_TYPE_ANGLE, EGL_PLATFORM_ANGLE_TYPE_OPENGL_ANGLE,
+            EGL_PLATFORM_ANGLE_NATIVE_PLATFORM_TYPE_ANGLE, EGL_PLATFORM_X11_EXT, EGL_NONE
+        };
+        EGLDisplay x11_display = eglGetPlatformDisplay(EGL_PLATFORM_ANGLE_ANGLE, EGL_DEFAULT_DISPLAY, x11_attrs);
+        if (x11_display == EGL_NO_DISPLAY || !eglInitialize(x11_display, &major, &minor)) {
+            fprintf(stderr, "ANGLE X11 EGL initialization failed: 0x%x\n", eglGetError());
+            return 6;
+        }
+        puts("ANGLE X11 EGL initialization passed");
+        eglTerminate(x11_display);
+    }
 #endif
     (void)glGetError();
     return 0;
