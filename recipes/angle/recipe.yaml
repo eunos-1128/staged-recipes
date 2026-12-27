@@ -48,6 +48,9 @@ build:
     file: build.sh
     env:
       ANGLE_COMMIT: ${{ angle_commit }}
+      ANGLE_PORT: ${{ "Win" if win else "Mac" if osx else "Linux" }}
+      ANGLE_USE_METAL: ${{ "ON" if osx else "OFF" }}
+      ANGLE_D3D11_COMPOSITOR: ${{ "ON" if win else "OFF" }}
   variant:
     ignore_keys:
       - python

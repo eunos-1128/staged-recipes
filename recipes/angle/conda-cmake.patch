@@ -123,12 +123,3 @@ diff --git a/Meta/CMake/vcpkg/overlay-ports/angle/cmake-buildsystem/CMakeLists.t
      PATTERN "WGL" EXCLUDE
      PATTERN "export.h" EXCLUDE
  )
-diff --git a/Meta/CMake/vcpkg/overlay-ports/angle/unofficial-angle-config.cmake b/Meta/CMake/vcpkg/overlay-ports/angle/unofficial-angle-config.cmake
---- a/Meta/CMake/vcpkg/overlay-ports/angle/unofficial-angle-config.cmake
-+++ b/Meta/CMake/vcpkg/overlay-ports/angle/unofficial-angle-config.cmake
-@@ -1,5 +1 @@
--include(CMakeFindDependencyMacro)
--find_dependency(ZLIB)
--
- include("${CMAKE_CURRENT_LIST_DIR}/unofficial-angle-targets.cmake")
--
