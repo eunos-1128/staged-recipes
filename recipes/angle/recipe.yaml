@@ -13,8 +13,6 @@ source:
   - url: https://github.com/google/angle/archive/${{ angle_commit }}.tar.gz
     sha256: f79fafb41e372942f167aa7fd5c2b121bb8dfd89fd2f64b70114b40745f1cd0e
     patches:
-      - if: win
-        then: windows.patch
       - if: linux
         then: vulkan.patch
   # Official ANGLE standalone GN build definitions (build-time only).
@@ -104,6 +102,14 @@ tests:
   - script:
       interpreter: brush
       content:
+        - |
+          cat > CMakeLists.txt <<'CMAKE'
+          cmake_minimum_required(VERSION 3.15)
+          project(test-angle C)
+          find_package(unofficial-angle CONFIG REQUIRED)
+          add_executable(test-angle test-angle.c)
+          target_link_libraries(test-angle PRIVATE unofficial::angle::libEGL unofficial::angle::libGLESv2)
+          CMAKE
         - if: win
           then: cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="$LIBRARY_PREFIX"
           else: cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="$PREFIX"
@@ -129,7 +135,6 @@ tests:
           then: mesa-lavapipe
     files:
       recipe:
-        - CMakeLists.txt
         - test-angle.c
 
 about:
