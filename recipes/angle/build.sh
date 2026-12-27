@@ -10,8 +10,27 @@ GN
 
 # GN's GCC toolchain uses unprefixed command names. Select the conda compilers.
 mkdir -p conda-toolchain
-ln -s "$(command -v "$CC")" conda-toolchain/gcc
-ln -s "$(command -v "$CXX")" conda-toolchain/g++
+cat > conda-toolchain/conda-compiler <<'SH'
+#!/usr/bin/env bash
+if [[ "${0##*/}" == gcc ]]; then
+    compiler="$CC"
+    compile_flags="$CFLAGS"
+else
+    compiler="$CXX"
+    compile_flags="$CXXFLAGS"
+fi
+link_flags="$LDFLAGS"
+for arg in "$@"; do
+    case "$arg" in
+        -c|-E|-S|-M|-MM) link_flags=; break ;;
+    esac
+done
+# The activation flags are shell-separated compiler arguments.
+exec "$compiler" $CPPFLAGS $compile_flags $link_flags "$@"
+SH
+chmod +x conda-toolchain/conda-compiler
+ln -s conda-compiler conda-toolchain/gcc
+ln -s conda-compiler conda-toolchain/g++
 ln -s "$(command -v "$AR")" conda-toolchain/ar
 ln -s "$(command -v "$NM")" conda-toolchain/nm
 ln -s "$(command -v "${READELF:-readelf}")" conda-toolchain/readelf
