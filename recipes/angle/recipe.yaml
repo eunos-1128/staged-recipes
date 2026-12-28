@@ -13,8 +13,8 @@ source:
   - url: https://github.com/google/angle/archive/${{ angle_commit }}.tar.gz
     sha256: f79fafb41e372942f167aa7fd5c2b121bb8dfd89fd2f64b70114b40745f1cd0e
     patches:
-      # Use conda xxhash and avoid EGL/GLES library name collisions.
-      - patches/gn-system-xxhash.patch
+      # Use conda libraries, configure only EGL/GLES, and avoid library name collisions.
+      - patches/gn-system-deps.patch
       # Support the packaged VMA and GCC 15.
       - patches/vulkan.patch
       # Fix D3D11 cache-key padding (upstream bbf320aa).
