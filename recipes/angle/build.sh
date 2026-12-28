@@ -63,13 +63,6 @@ GN
     win-*)
         export DEPOT_TOOLS_WIN_TOOLCHAIN=0
         export GYP_MSVS_VERSION=2022
-        # Match the DLL names in the .def files to angle_libs_suffix.
-        for library in libEGL libGLESv2; do
-            def_file="src/$library/${library}_autogen.def"
-            sed "s/^LIBRARY $library$/LIBRARY ${library}_angle/" "$def_file" > "$def_file.new"
-            grep -qx "LIBRARY ${library}_angle" "$def_file.new"
-            mv "$def_file.new" "$def_file"
-        done
         printf '%s\n' "${SOURCE_DATE_EPOCH:-1755561600}" > build/util/LASTCHANGE.committime
         cat >> out/args.gn <<'GN'
 is_clang = false

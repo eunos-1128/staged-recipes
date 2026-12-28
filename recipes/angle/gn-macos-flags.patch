@@ -17,3 +17,16 @@
  
    if (save_unstripped_output) {
      ldflags += [ "-Wcrl,unstripped," + rebase_path(root_out_dir) ]
+--- a/toolchain/apple/toolchain.gni
++++ b/toolchain/apple/toolchain.gni
+@@ -154,8 +154,8 @@
+     }
+ 
+     prefix = rebase_path("$clang_base_path/bin/", root_build_dir)
+-    _cc = "${prefix}clang"
+-    _cxx = "${prefix}clang++"
++    _cc = getenv("CC")
++    _cxx = getenv("CXX")
+ 
+     swiftmodule_switch = "-Wl,-add_ast_path,"
+ 

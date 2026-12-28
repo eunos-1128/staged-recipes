@@ -71,22 +71,3 @@ source_set("compression_utils_portable") {
 GN
 base64 -d < compression_utils_portable.cc.base64 > third_party/zlib/google/compression_utils_portable.cc
 base64 -d < compression_utils_portable.h.base64 > third_party/zlib/google/compression_utils_portable.h
-# Avoid compiling ANGLE's vendored xxhash implementation.
-# Rewrite only the GN target and the vendored include path.
-sed -e '/"src\/common\/third_party\/xxhash",/d' \
-    -e '/^angle_source_set("xxhash") {$/,/^}$/d' BUILD.gn > BUILD.gn.new
-cat >> BUILD.gn.new <<'GN'
-config("xxhash_config") {
-  if (is_win) {
-    prefix = string_replace(getenv("LIBRARY_PREFIX"), "\\", "/")
-    libs = [ "xxhash.lib" ]
-  } else {
-    prefix = getenv("PREFIX")
-    libs = [ "xxhash" ]
-  }
-  include_dirs = [ prefix + "/include" ]
-  lib_dirs = [ prefix + "/lib" ]
-}
-group("xxhash") { public_configs = [ ":xxhash_config" ] }
-GN
-mv BUILD.gn.new BUILD.gn
