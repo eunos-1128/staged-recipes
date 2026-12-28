@@ -42,6 +42,12 @@ source:
   - url: https://github.com/gsource-mirror/chromium-src-testing/archive/0d5210a4b1978e7e2c6b8623c719dff0a0994a8f.tar.gz
     sha256: fc92994390e5545d93eff763773b4eafbc0a3cec0b628bcaddc29d3806e20a15
     target_directory: testing
+  # Temporary test fallback: vulkan-volk has no osx-arm64 package yet.
+  - if: osx and arm64
+    then:
+      url: https://github.com/zeux/volk/archive/refs/tags/vulkan-sdk-1.4.370.0.tar.gz
+      sha256: 95a1baa6c87a59da748f16a8aa96e44e6b2a5ae37d5e4969d6a00f39a0024292
+      target_directory: volk-source
   # Only Chromium's compression wrapper is needed; use conda-forge zlib itself.
   - url: https://chromium.googlesource.com/chromium/src/third_party/zlib/+/${{ chromium_zlib_commit }}/google/compression_utils_portable.cc?format=TEXT
     sha256: a5c162b225693563ea2f63bffef49f13a1093339622597a43006c5e0c0a0a690
@@ -81,7 +87,8 @@ requirements:
     - libvulkan-headers
     - spirv-headers
     - spirv-tools
-    - vulkan-volk
+    - if: not (osx and arm64)
+      then: vulkan-volk
     - vulkan-memory-allocator >=3.5.0,<4
     - if: linux
       then:

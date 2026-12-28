@@ -35,7 +35,6 @@ angle_enable_wgpu = false
 angle_enable_vulkan = true
 angle_shared_libvulkan = true
 angle_enable_swiftshader = false
-angle_build_vulkan_system_info = false
 angle_libs_suffix = "_angle"
 GN
 
@@ -123,4 +122,4 @@ Cflags: -I\${includedir}
 PC
 # Preserve the licenses of the Vulkan header/source components compiled into ANGLE.
 sed '/^#ifndef /,$d' "$install_prefix/include/vma/vk_mem_alloc.h" > LICENSE.vma
-sed -n '/^ [*] Copyright (c) /,$p' "$install_prefix/include/volk.h" > LICENSE.volk
+sed -n '/^ [*] Copyright (c) /,$p' src/third_party/volk/volk.h > LICENSE.volk

@@ -52,7 +52,11 @@ source_set("vulkan_memory_allocator") {
 }
 GN
 printf '%s\n' '#define VMA_IMPLEMENTATION' '#include <vk_mem_alloc.h>' > third_party/vulkan_memory_allocator/vma.cpp
-cp "$ANGLE_DEP_PREFIX/include/volk.h" "$ANGLE_DEP_PREFIX/include/volk.c" src/third_party/volk/
+if [[ "$target_platform" == osx-arm64 ]]; then
+    cp volk-source/volk.h volk-source/volk.c src/third_party/volk/
+else
+    cp "$ANGLE_DEP_PREFIX/include/volk.h" "$ANGLE_DEP_PREFIX/include/volk.c" src/third_party/volk/
+fi
 if [[ "$target_platform" == linux-* ]]; then
 mkdir -p third_party/libdrm
 cat > third_party/libdrm/BUILD.gn <<'GN'
